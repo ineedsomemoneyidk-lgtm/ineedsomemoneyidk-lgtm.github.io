@@ -1,0 +1,8 @@
+{
+  "_comment": "Correcciones hechas a mano. Clave: oracle_id de Scryfall o nombre exacto de la carta. Campos opcionales: tr (disparadores), spell (efectos al resolverse), ab (habilidades) y kw (palabras clave). Las claves que empiezan con _ se ignoran. Prioridad: efectos del jugador (localStorage) > overrides.json > effects.json > parser.",
+  "_ejemplo": {
+    "tr": [{ "on": "dies", "fx": ["gain 1", "dmgtarget 1"] }],
+    "spell": [],
+    "kw": { "haste": false }
+  }
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commander Arena</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/menus.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/accessibility.css">
+</head>
+<body>
+<div id="app">
+ <header class="top">
+  <button id="back" class="hide" onclick="goBack()" aria-label="Volver">← Atrás</button>
+  <button id="homeb" class="hide" onclick="go('home')" aria-label="Volver al menú inicial">🏠 Inicio</button>
+  <b class="logo" onclick="go('home')">⚔ Commander Arena</b><span class="sp"></span>
+  <label class="mu">Jugador <input id="pn" size="12" aria-label="Tu nombre"></label>
+  <span class="chip" id="cloud">☁ Guardado en la nube</span>
+ </header>
+
+ <section id="home" class="screen">
+  <div class="hero"><h1>⚔ Commander Arena</h1><p>Commander con triggers automatizados</p></div>
+  <div class="tiles">
+   <button class="tile" onclick="openCreate()"><span class="ic">➕</span><b>Crear partida</b><span class="sub">Elige tu mazo y los jugadores</span></button>
+   <button class="tile" onclick="startSandbox({ mull: $('sml').checked, man: $('sman').checked })"><span class="ic">🧪</span><b>Sandbox</b><span class="sub">Prueba tu mazo solo, con un dummy y turnos infinitos</span></button>
+   <div class="tile" style="cursor:default"><b>Opciones del sandbox</b><label class="row"><input type="checkbox" id="sml" checked> Empezar con mulligan</label><label class="row"><input type="checkbox" id="sman"> Modo manual (sin reglas ni fases automáticas)</label></div>
+   <button class="tile" onclick="openJoin()"><span class="ic">🚪</span><b>Unirse a partida</b><span class="sub">Con código o desde la lista de salas</span></button>
+   <button class="tile" onclick="go('decks')"><span class="ic">🗂️</span><b>Mis mazos ☁</b><span class="sub" id="cnt"></span></button>
+   <button class="tile" onclick="openFind()"><span class="ic">🔎</span><b>Buscar mazos</b><span class="sub">Populares y prehechos (EDHREC, Archidekt)</span></button>
+  </div>
+  <div class="foot mu">Fondo <select class="bgsel" onchange="bgPick(this.value)" aria-label="Fondo"></select> <button onclick="openBgEd()">🖼 Imagen propia / ajustar</button></div>
+ </section>
+
+ <section id="create" class="screen hide">
+  <div class="head"><h2>Crear partida</h2></div>
+  <div class="panel">
+   <div class="row"><label>Sala <input id="rn" size="24"></label>
+    <span>Jugadores <span class="seg" id="rp"><button data-n="2" onclick="setRP(2)">2</button><button data-n="3" onclick="setRP(3)">3</button><button data-n="4" onclick="setRP(4)">4</button></span></span></div>
+   <label class="row"><input type="checkbox" id="rman"> Modo manual (sin reglas, fases ni triggers automáticos)</label>
+   <label class="row" id="ronl"><input type="checkbox" id="ron" checked> 🌐 Partida online (jugar con amigos en otros dispositivos)</label>
+   <p id="ront" class="mu"></p><h4>Elige tu mazo</h4><div id="cdecks" class="dgrid sm"></div>
+   <div class="row"><button class="pri big" onclick="createRoom()">Crear sala →</button></div>
+  </div>
+ </section>
+
+ <section id="join" class="screen hide">
+  <div class="head"><h2>Unirse a partida</h2></div>
+  <div class="panel"><div class="row"><input id="jc" size="10" maxlength="6" placeholder="CÓDIGO" aria-label="Código de sala" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')joinCode()"><button class="pri" onclick="joinCode()">Unirse con código</button></div></div>
+  <h4>Salas abiertas</h4><div id="rl"></div>
+  <p class="mu">Las salas de la lista se ven entre pestañas de este navegador (o de todos los dispositivos si hay servidor). Para jugar <b>online</b> sin servidor, escribe arriba el <b>código</b> que te pase el anfitrión, que debe mantener su pestaña abierta.</p>
+ </section>
+
+ <section id="room" class="screen hide">
+  <div class="head"><h2 id="rtitle"></h2><span class="chip">Código <b id="rcode" class="code"></b></span></div>
+  <div id="rseats" class="seats"></div>
+  <p id="rnet" class="mu"></p>
+  <div class="row"><button id="rstart" class="pri big" onclick="startGame()">▶ Empezar partida</button><button id="rfill" onclick="fillLocal()">⚡ Rellenar con jugadores locales</button><span id="rwait" class="mu hide">Esperando a que el anfitrión empiece…</span></div>
+ </section>
+
+ <section id="decks" class="screen hide">
+  <div class="head"><h2>Mis mazos</h2><span class="sp"></span>
+   <button class="pri" onclick="openEd(0)">＋ Nuevo mazo</button><button onclick="openFind()">🔎 Buscar mazos</button><button onclick="backup()">⬇ Copia</button>
+   <label class="btn">⬆ Restaurar<input type="file" accept=".json" hidden onchange="restore(this)"></label></div>
+  <div id="dk" class="dgrid"></div>
+ </section>
+
+ <section id="builder" class="screen wide hide">
+  <div class="head"><input id="edn" placeholder="Nombre del mazo" size="28" aria-label="Nombre del mazo"> <input id="edc" placeholder="Compañero (opcional)" size="24" aria-label="Compañero"><span class="sp"></span><button class="pri big" onclick="saveDeck()">☁ Guardar mazo</button></div>
+  <div class="bgrid">
+   <div class="panel">
+    <div class="row"><button id="bt1" class="chp on" onclick="btab(1)">🔎 Buscar cartas</button><button id="bt2" class="chp" onclick="btab(2)">📥 Importar lista</button></div>
+    <div id="bp1">
+     <div class="row"><input id="bq" placeholder="Nombre o texto de la carta…" oninput="bsearch()" style="flex:1" aria-label="Buscar cartas"></div>
+     <div class="row" id="bty"></div>
+     <div class="row"><label class="mu"><input type="checkbox" id="bid" checked onchange="bsearch()"> Solo la identidad de color de mi comandante</label></div>
+     <div id="bres" class="rg"></div>
+    </div>
+    <div id="bp2" class="hide">
+     <textarea id="edt" aria-label="Lista del mazo" placeholder="Pega tu lista (Moxfield, Archidekt, Arena, MTGO, TappedOut, EDHREC…)&#10;Commander&#10;1 Vito, Thorn of the Dusk Rose&#10;&#10;Deck&#10;1 Sol Ring&#10;1x Blood Artist (C21) 100"></textarea>
+     <div class="row"><button class="pri" onclick="impText()">Importar texto</button><label class="btn">📁 Archivo .txt .dec .csv<input type="file" accept=".txt,.dec,.csv" hidden onchange="impFile(this)"></label><button onclick="impDemo()">⚡ Mazo de prueba</button></div>
+     <div class="row"><input id="edu" placeholder="URL de Moxfield o Archidekt" style="flex:1" aria-label="URL del mazo"><button onclick="impUrl()">Importar URL</button></div>
+     <div class="row"><button onclick="openFind()">🔎 Buscar mazos prehechos</button></div>
+     <div id="edmsg" class="mu"></div>
+    </div>
+   </div>
+   <div class="panel" id="bright"></div>
+  </div>
+ </section>
+
+ <section id="find" class="screen hide">
+  <div class="head"><h2>Buscar mazos</h2></div>
+  <div class="row"><input id="fq" placeholder="Busca un comandante: Atraxa, Korvold, Krenko…" style="flex:1" oninput="findDeb()" aria-label="Buscar comandante"></div>
+  <div class="row"><label class="mu" for="fbr">Bracket</label>
+   <select id="fbr" onchange="setFBR(this.value)" aria-label="Filtrar por bracket">
+    <option value="0">Cualquiera</option>
+    <option value="1">1 · Exhibition</option>
+    <option value="2">2 · Core</option>
+    <option value="3">3 · Upgraded</option>
+    <option value="4">4 · Optimized</option>
+    <option value="5">5 · cEDH</option>
+   </select>
+   <button id="fbrb" class="hide" onclick="findBracketDecks()">🔎 Ver mazos de este bracket</button></div>
+  <p id="fbrt" class="mu"></p>
+  <p class="mu">Elige un comandante y trae su mazo promedio de EDHREC o mazos públicos de Archidekt, filtrados por el bracket elegido. Los comandantes con Partner te dejan elegir pareja. Después revísalo y guárdalo en tu nube.</p>
+  <div id="fres" class="rg" style="max-height:none"></div>
+ </section>
+</div>
+<div id="md" class="hide" onclick="if(event.target===this)closeModal()"><div id="mdb"></div></div>
+<div id="toast" role="status"></div>
+<div id="pvf"></div>
+
+<div id="game" class="hide">
+ <div id="boards" ondragover="event.preventDefault()" ondrop="dropHand(event)"></div>
+ <div id="stk"></div>
+ <div id="tl">
+  <div class="lifebox"><button class="lf" aria-label="Quitar 1 de vida" onclick="act('adj',HUD,-1)">−</button><span id="lifev">40</span><button class="lf" aria-label="Sumar 1 de vida" onclick="act('adj',HUD,1)">+</button></div>
+  <button class="chev" data-pop onclick="pop('cdp')" aria-label="Daño de comandante y más">⌄</button>
+  <div id="cdp" class="pop auto hide"></div>
+ </div>
+ <div id="tc"><span class="pill" id="lname"></span><div id="phw"><span id="phd"></span><b id="phn"></b><button id="phb" class="pri sm" onclick="act('nextPhase')" title="Siguiente fase (Espacio)">Fase ▶</button><button id="pass" class="pri sm" onclick="act('nextTurn')" title="Pasar turno (atajo: N)">Pasar turno ⏭</button></div></div>
+ <div id="trc">
+  <div class="trow">
+   <button class="ico" data-pop onclick="pop('menu')" aria-label="Menú">☰</button>
+   <button id="lay" class="ico" onclick="cycleLay()" title="Cambiar vista (atajo: V)" aria-label="Cambiar vista de pantalla"><span class="ic">🔍</span></button>
+   <button class="ico" onclick="confirmHome()" aria-label="Volver al menú inicial" title="Volver al menú inicial">🏠</button>
+  </div>
+  <div class="pill turn" id="turn"></div>
+ </div>
+ <div id="menu" class="pop auto hide">
+  <button onclick="cycleLay()">▦ Cambiar vista (V)</button>
+  <label>Fondo <select class="bgsel" onchange="bgPick(this.value)"></select></label><button onclick="openBgEd()">🖼 Ajustar fondo</button>
+  <label>Resolver pila sola <input type="checkbox" id="autoc" onchange="act('setAuto',this.checked)"></label>
+  <button onclick="act('resolveTop')">Resolver tope de la pila (R)</button><button onclick="hidePop();act('comboOpen',HUD)">♾ Combos infinitos (C)</button><button onclick="openFx()">🧩 Efectos de cartas</button><button onclick="openA11y()">♿ Accesibilidad</button><button id="lzb" onclick="toggleLZ()">Zona de tierras</button><button id="atb" onclick="act('setOpt',HUD,'at',!S.P[HUD].at)">Autotapear</button><button onclick="act('untapAll',HUD)">Enderezar todo</button><button onclick="act('sbxReset')">🧪 Reiniciar dummy (sandbox)</button><button onclick="act('manVote',HUD)">🗳 Votar modo manual</button><button onclick="fxRefresh()">🔄 Actualizar efectos (red)</button><button onclick="dlFx()">🗃 Base de efectos (JSON)</button>
+  <label>Objetivo de daño <select id="tsel" onchange="act('setTarget',+this.value)"></select></label>
+  <button data-pop onclick="pop('logp')">📜 Pila y registro</button>
+  <button onclick="confirmHome()">🏠 Volver al menú inicial</button>
+ </div>
+ <div id="logp" class="pop auto hide"></div>
+ <div id="mana"></div>
+ <button id="chatb" data-pop onclick="pop('chat')" aria-label="Chat">💬</button>
+ <button id="fxb" class="hide" onclick="openFx()" title="Cartas con efecto desconocido: defínelos aquí">🧩</button>
+ <div id="chat" class="pop auto hide"><div id="cmsgs"></div><div class="row"><input id="ci" placeholder="Mensaje…" style="flex:1" onkeydown="if(event.key==='Enter')sendChat()"><button class="pri" onclick="sendChat()">Enviar</button></div></div>
+ <div id="hand" role="group" aria-label="Tu mano"></div>
+ <div id="zones"></div>
+ <div id="mid"></div><div id="chn" class="pop hide"></div>
+ <div id="zm" class="pop auto hide"></div><div id="cm" class="pop auto hide" role="menu" aria-label="Acciones de la carta"></div>
+ <div id="cast" aria-hidden="true"></div>
+ <div id="mull" class="hide" role="dialog" aria-modal="true" aria-label="Mulligan"></div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/data.js"></script>
+<script src="js/bracket.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/keywords.js"></script>
+<script src="js/targeting.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/accessibility.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
